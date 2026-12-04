@@ -491,4 +491,5 @@
   <!-- Content description spoken when the "chat history" icon is focused. [CHAR_LIMIT=NONE] -->
   <string name="cd_chat_history">Chat history</string>
 
+    <string name="agent_accessibility_description">RIN reads the screen and taps buttons in other apps (Telegram, WhatsApp, Instagram…) only when you give it a command. Nothing is sent anywhere by itself.</string>
 </resources>

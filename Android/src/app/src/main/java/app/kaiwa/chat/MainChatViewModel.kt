@@ -705,6 +705,19 @@ constructor(
 
   /** Builds web-search + RAG context (if enabled) and dispatches to the local or remote backend. */
   private suspend fun streamTurn(rawUserText: String, images: List<Bitmap>, audioClips: List<ByteArray>) {
+    // rin-secure agent: simple phone commands (time, call, photo, video, location, Telegram...) run offline.
+    if (images.isEmpty() && audioClips.isEmpty() && rawUserText.isNotBlank()) {
+      val quick =
+        try {
+          app.kaiwa.agent.QuickCommands.tryHandle(appContext, rawUserText)
+        } catch (e: Exception) {
+          "Хато: ${e.message}"
+        }
+      if (quick != null) {
+        commitAssistant(quick, "", runActions = false)
+        return
+      }
+    }
     val prefixes = mutableListOf<String>()
     pendingSources = emptyList()
     // On-device models call searchWeb on demand (native function calling). OpenAI-compatible cloud

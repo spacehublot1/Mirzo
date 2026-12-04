@@ -7,6 +7,8 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kaiwa.agent.CloudAgent
+import app.kaiwa.agent.QuickCommands
 import app.kaiwa.chat.ApiModelConfig
 import app.kaiwa.chat.ChatEngine
 import app.kaiwa.chat.ChatMessage
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "AGAssistantVM"
 
@@ -74,6 +77,7 @@ constructor(
 
   private val prefs = ChatPrefs(appContext)
   private val remote = RemoteChatClient()
+  private val cloudAgent = CloudAgent(appContext)
   private val tts = TtsManager(appContext)
   private val stt = SttManager(appContext)
   private val _uiState = MutableStateFlow(AssistantUiState(screenReadingEnabled = prefs.screenReadingEnabled))
@@ -156,6 +160,36 @@ constructor(
   fun ask(userPrompt: String, includeScreenContext: Boolean, userImages: List<ByteArray> = emptyList()) {
     val trimmed = userPrompt.trim()
     if (trimmed.isEmpty() && userImages.isEmpty()) return
+    if (userImages.isEmpty() && trimmed.isNotEmpty()) {
+      // rin-secure agent: simple phone commands run offline, without any model.
+      _uiState.update {
+        it.copy(phase = AssistantPhase.THINKING, lastPrompt = trimmed, response = "", performedActions = listOf(), errorMessage = "")
+      }
+      viewModelScope.launch(Dispatchers.Default) {
+        val quick =
+          try {
+            QuickCommands.tryHandle(appContext, trimmed)
+          } catch (e: Exception) {
+            Log.e(TAG, "Quick command failed", e)
+            "Хато: ${e.message}"
+          }
+        if (quick != null) {
+          transcript.add(ChatMessage(ChatRole.USER, trimmed))
+          transcript.add(ChatMessage(ChatRole.ASSISTANT, quick))
+          _uiState.update { it.copy(response = quick, phase = AssistantPhase.DONE) }
+          maybeSpeak(quick)
+        } else {
+          withContext(Dispatchers.Main) { askModel(trimmed, includeScreenContext, userImages) }
+        }
+      }
+      return
+    }
+    askModel(trimmed, includeScreenContext, userImages)
+  }
+
+  private fun askModel(userPrompt: String, includeScreenContext: Boolean, userImages: List<ByteArray>) {
+    val trimmed = userPrompt.trim()
+    if (trimmed.isEmpty() && userImages.isEmpty()) return
     val cfg = apiConfig
     if (cfg == null && localConversation == null) {
       _uiState.update { it.copy(phase = AssistantPhase.ERROR, errorMessage = "Model is not ready yet") }
@@ -192,6 +226,25 @@ constructor(
     val attachments = buildList {
       addAll(userImages)
       if (useScreen && screenshot != null) add(screenshot)
+    }
+
+    if (cfg != null && attachments.isEmpty()) {
+      // rin-secure agent: cloud model with phone tools (calls, messages, camera, screen control...).
+      viewModelScope.launch(Dispatchers.Default) {
+        try {
+          val history =
+            transcript.dropLast(1).map { (if (it.role == ChatRole.ASSISTANT) "assistant" else "user") to it.text }
+          val (reply, actions) = cloudAgent.run(cfg, messageText, history)
+          val text = reply.ifBlank { actions.lastOrNull() ?: "" }
+          transcript.add(ChatMessage(ChatRole.ASSISTANT, text))
+          _uiState.update { it.copy(response = text, phase = AssistantPhase.DONE, performedActions = actions) }
+          maybeSpeak(text)
+        } catch (e: Exception) {
+          Log.e(TAG, "Cloud agent failed", e)
+          _uiState.update { it.copy(phase = AssistantPhase.ERROR, errorMessage = e.message ?: "Unknown error") }
+        }
+      }
+      return
     }
 
     if (cfg != null) {

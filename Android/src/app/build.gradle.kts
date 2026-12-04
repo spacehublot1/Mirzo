@@ -119,6 +119,8 @@ dependencies {
   implementation(libs.camerax.camera2)
   implementation(libs.camerax.lifecycle)
   implementation(libs.camerax.view)
+  implementation("androidx.camera:camera-video:1.4.2")
+  implementation("androidx.lifecycle:lifecycle-service:2.8.7")
   implementation(libs.openid.appauth)
   implementation(libs.androidx.splashscreen)
   // Full protobuf-java (not javalite) so it can host both the app's lite-generated protos and
