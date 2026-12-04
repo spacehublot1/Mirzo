@@ -440,7 +440,8 @@ fun OkGemmaChatScreen(
           InputBar(
               input = input,
               onInputChange = { input = it },
-              enabled = state.phase == ChatPhase.READY && !state.streaming,
+              // rin-secure agent: phone commands work even with no model / after a model error.
+              enabled = state.phase != ChatPhase.INITIALIZING && !state.streaming,
               streaming = state.streaming,
               supportsImage = state.supportsImage,
               supportsAudio = state.supportsAudio,
