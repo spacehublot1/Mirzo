@@ -188,11 +188,28 @@ object QuickCommands {
   private fun messageText(raw: String): String? {
     val colon = raw.indexOf(':')
     if (colon >= 0 && colon < raw.length - 1) return raw.substring(colon + 1).trim().ifEmpty { null }
-    val deb = Regex("(?i)\\s(деб|deb)(\\s|$)").find(raw) ?: return null
-    val before = raw.substring(0, deb.range.first).trim().split(Regex("\\s+"))
-    // Drop leading recipient/command words ("Ҳасанга", "смс", "телеграмдан", "ёз").
-    val body = before.dropWhile { w -> isCommandWord(w) || isDativeName(w) }
-    return body.joinToString(" ").trim().ifEmpty { null }
+    val deb = Regex("(?i)\\s(деб|deb)(\\s|$)").find(raw)
+    if (deb != null) {
+      val before = raw.substring(0, deb.range.first).trim().split(Regex("\\s+"))
+      // Drop leading recipient/command words ("Ҳасанга", "смс", "телеграмдан", "ёз").
+      val body = before.dropWhile { w -> isCommandWord(w) || isDativeName(w) }
+      return body.joinToString(" ").trim().ifEmpty { null }
+    }
+    // Free form: "Ҳасанга телеграмдан ёз салом қалайсан" → text after the verb;
+    // "Ҳасанга телеграмдан салом қалайсан ёз" → text before a trailing verb.
+    val words = raw.trim().split(Regex("\\s+"))
+    val verbIdx = words.indexOfFirst { isVerb(it) }
+    if (verbIdx < 0) return null
+    val after = words.drop(verbIdx + 1).dropWhile { isCommandWord(it) || isDativeName(it) }
+    if (after.isNotEmpty()) return after.joinToString(" ").trim().ifEmpty { null }
+    val beforeVerb = words.take(verbIdx).dropWhile { isCommandWord(it) || isDativeName(it) }
+    return beforeVerb.joinToString(" ").trim().ifEmpty { null }
+  }
+
+  private fun isVerb(w: String): Boolean {
+    val n = Translit.norm(w).trimEnd(',', '.', '!')
+    return n in setOf("yoz", "yozib", "yozgin", "yozing", "yubor", "yuborgin", "yuboring", "jonat", "jonatgin", "jonating",
+      "napishi", "napisat", "otprav", "otpravi", "poshli", "skin", "tashla")
   }
 
   private fun isCommandWord(w: String): Boolean {
