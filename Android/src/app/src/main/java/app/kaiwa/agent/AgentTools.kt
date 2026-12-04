@@ -114,8 +114,8 @@ object AgentTools {
   }
 
   /** Runs one tool call and returns a short result for the AI / the user. */
-  suspend fun execute(context: Context, name: String, args: JsonObject): String =
-    try {
+  suspend fun execute(context: Context, name: String, args: JsonObject): String {
+    return try {
       when (name) {
         "get_time" -> {
           val now = LocalDateTime.now()
@@ -219,6 +219,7 @@ object AgentTools {
     } catch (e: Exception) {
       "Хато: ${e.message}"
     }
+  }
 
   private suspend fun sendMessage(context: Context, args: JsonObject): String {
     val app = args.str("app").lowercase()
