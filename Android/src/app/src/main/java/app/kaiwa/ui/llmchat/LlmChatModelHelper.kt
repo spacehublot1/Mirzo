@@ -20,7 +20,7 @@ import app.kaiwa.runtime.CleanUpListener
 import app.kaiwa.runtime.LlmModelHelper
 import app.kaiwa.runtime.ResultListener
 import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Capabilities
+import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -96,7 +96,7 @@ object LlmChatModelHelper : LlmModelHelper {
     // Speculative decoding requires both a model that supports it and the user toggle.
     val modelSupportsSpeculative =
       try {
-        Capabilities(modelPath).use { it.hasSpeculativeDecodingSupport() }
+        ModelInfo.from(modelPath).use { info -> (info as? ModelInfo.Llm)?.hasSpeculativeDecodingSupport() ?: false }
       } catch (e: Exception) {
         false
       }
