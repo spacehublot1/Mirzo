@@ -205,3 +205,12 @@ class ConfirmActionActivity : Activity() {
     super.onDestroy()
   }
 }
+
+object Net {
+  /** True when the phone has a validated internet connection. */
+  fun online(context: Context): Boolean {
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+  }
+}

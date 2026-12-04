@@ -160,8 +160,13 @@ constructor(
   fun ask(userPrompt: String, includeScreenContext: Boolean, userImages: List<ByteArray> = emptyList()) {
     val trimmed = userPrompt.trim()
     if (trimmed.isEmpty() && userImages.isEmpty()) return
+    // rin-secure agent: with a cloud AI online, the AI analyses every request and acts via tools.
+    if (apiConfig != null && app.kaiwa.agent.Net.online(appContext)) {
+      askModel(trimmed, includeScreenContext, userImages)
+      return
+    }
     if (userImages.isEmpty() && trimmed.isNotEmpty()) {
-      // rin-secure agent: simple phone commands run offline, without any model.
+      // rin-secure agent: offline / no cloud AI → simple phone commands run without any model.
       _uiState.update {
         it.copy(phase = AssistantPhase.THINKING, lastPrompt = trimmed, response = "", performedActions = listOf(), errorMessage = "")
       }
@@ -241,7 +246,16 @@ constructor(
           maybeSpeak(text)
         } catch (e: Exception) {
           Log.e(TAG, "Cloud agent failed", e)
-          _uiState.update { it.copy(phase = AssistantPhase.ERROR, errorMessage = e.message ?: "Unknown error") }
+          // Fall back to the offline command rules so simple commands still get done.
+          val quick = runCatching { QuickCommands.tryHandle(appContext, trimmed) }.getOrNull()
+          if (quick != null) {
+            val text = "$quick\n(AI хатоси: ${e.message?.take(120)})"
+            transcript.add(ChatMessage(ChatRole.ASSISTANT, text))
+            _uiState.update { it.copy(response = text, phase = AssistantPhase.DONE) }
+            maybeSpeak(quick)
+          } else {
+            _uiState.update { it.copy(phase = AssistantPhase.ERROR, errorMessage = e.message ?: "Unknown error") }
+          }
         }
       }
       return

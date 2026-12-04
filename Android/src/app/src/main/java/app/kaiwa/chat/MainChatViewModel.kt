@@ -734,8 +734,10 @@ constructor(
 
   /** Builds web-search + RAG context (if enabled) and dispatches to the local or remote backend. */
   private suspend fun streamTurn(rawUserText: String, images: List<Bitmap>, audioClips: List<ByteArray>) {
-    // rin-secure agent: simple phone commands (time, call, photo, video, location, Telegram...) run offline.
-    if (images.isEmpty() && audioClips.isEmpty() && rawUserText.isNotBlank()) {
+    // rin-secure agent: simple phone commands run offline only when no cloud AI is online —
+    // with a cloud AI the AI itself analyses the request and acts (see runAgentTurn).
+    val aiFirst = activeApi != null && app.kaiwa.agent.Net.online(appContext)
+    if (!aiFirst && images.isEmpty() && audioClips.isEmpty() && rawUserText.isNotBlank()) {
       val quick =
         try {
           app.kaiwa.agent.QuickCommands.tryHandle(appContext, rawUserText)
@@ -841,6 +843,12 @@ constructor(
     } catch (e: Exception) {
       if (e is CancellationException) throw e
       Log.e(TAG, "Agent turn failed", e)
+      val raw = _uiState.value.messages.lastOrNull { it.role == ChatRole.USER }?.text.orEmpty()
+      val quick = if (raw.isNotBlank()) runCatching { app.kaiwa.agent.QuickCommands.tryHandle(appContext, raw) }.getOrNull() else null
+      if (quick != null) {
+        commitAssistant("$quick\n(AI хатоси: ${e.message?.take(120)})", "", runActions = false)
+        return
+      }
       _uiState.update {
         it.copy(streaming = false, streamingText = "", streamingThinking = "", phase = ChatPhase.ERROR, errorMessage = e.message ?: "Error")
       }
