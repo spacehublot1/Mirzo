@@ -60,7 +60,8 @@ class MainActivity : ComponentActivity() {
     // after an OS-initiated kill we want to come back up cleanly on the home screen.
     super.onCreate(null)
 
-    routeDeeplink(intent)
+    // rin-secure: the FCM "deeplink" extra bridge is disabled. MainActivity is exported, so any app
+    // could otherwise pass an arbitrary URL / in-app route through it.
 
     modelManagerViewModel.loadModelAllowlist()
 
@@ -157,7 +158,6 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    routeDeeplink(intent)
   }
 
   override fun onResume() {

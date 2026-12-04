@@ -260,7 +260,7 @@ class TtsVoiceManager @Inject constructor(@ApplicationContext context: Context) 
 
   private fun extract(archive: File, destDir: File) {
     destDir.mkdirs()
-    val destPath = destDir.canonicalPath
+    val destPath = destDir.canonicalPath + File.separator
     // bzip2 issues many small reads; a large source buffer keeps it from starving on syscalls.
     val source = BufferedInputStream(archive.inputStream(), 1 shl 20)
     BZip2CompressorInputStream(source).use { bz ->

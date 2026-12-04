@@ -27,6 +27,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate Gradle wrapper jar against official checksums
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Verify bundled sherpa-onnx binaries against official v1.13.3 release
+        continue-on-error: true
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          SO=Android/src/app/src/main/jniLibs/arm64-v8a/libsherpa-onnx-jni.so
+          JAR=Android/src/app/libs/sherpa-onnx-1.13.3.jar
+          LOCAL_SO=$(sha256sum "$SO" | cut -d' ' -f1)
+          LOCAL_JAR=$(sha256sum "$JAR" | cut -d' ' -f1)
+          D="$RUNNER_TEMP/sherpa"; mkdir -p "$D"; cd "$D"
+          gh release download v1.13.3 -R k2-fsa/sherpa-onnx -p '*.jar' -p '*-android.tar.bz2' -p '*.aar'
+          ls -la
+          for t in *-android.tar.bz2; do [ -f "$t" ] && tar xjf "$t"; done
+          for a in *.aar; do [ -f "$a" ] && mkdir -p "aar-$a" && unzip -oq "$a" -d "aar-$a"; done
+          echo "LOCAL so  : $LOCAL_SO"; echo "LOCAL jar : $LOCAL_JAR"
+          echo "--- official arm64 libsherpa-onnx-jni.so:"; find . -path '*arm64*' -name 'libsherpa-onnx-jni.so' -exec sha256sum {} \; | tee so.txt
+          echo "--- official jars:"; find . -name '*.jar' -exec sha256sum {} \; | tee jar.txt
+          SO_OK=no; grep -q "$LOCAL_SO" so.txt && SO_OK=yes
+          JAR_OK=no; grep -q "$LOCAL_JAR" jar.txt && JAR_OK=yes
+          echo "SHERPA_SO_MATCH=$SO_OK"; echo "SHERPA_JAR_MATCH=$JAR_OK"
+          {
+            echo "### Bundled binary check (sherpa-onnx v1.13.3)"
+            echo "- libsherpa-onnx-jni.so matches official release: **$SO_OK**"
+            echo "- sherpa-onnx-1.13.3.jar matches official release: **$JAR_OK**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:

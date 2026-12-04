@@ -147,7 +147,7 @@ class VoskStt @Inject constructor(@ApplicationContext private val context: Conte
     modelRoot.mkdirs()
     val zip = File(modelRoot, "model.zip")
     URL(MODEL_URL).openStream().use { input -> zip.outputStream().use { input.copyTo(it, 1 shl 16) } }
-    val rootPath = modelRoot.canonicalPath
+    val rootPath = modelRoot.canonicalPath + File.separator
     ZipInputStream(zip.inputStream().buffered()).use { zis ->
       var entry = zis.nextEntry
       while (entry != null) {

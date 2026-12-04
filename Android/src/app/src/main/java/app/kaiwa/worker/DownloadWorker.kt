@@ -309,13 +309,19 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
       listOf(externalFilesDir.toString(), modelDir, version, fileName).joinToString(File.separator)
     val buffer = ByteArray(4096)
 
+    val destRoot = destDir.canonicalPath + File.separator
     ZipInputStream(BufferedInputStream(FileInputStream(zipFilePath))).use { zipIn ->
       var entry: ZipEntry? = zipIn.nextEntry
       while (entry != null) {
-        val outPath = destDir.absolutePath + File.separator + entry.name
-        if (entry.isDirectory) {
+        val outFile = File(destDir, entry.name)
+        // Zip-slip guard: never write outside the model's own folder.
+        val outPath = outFile.canonicalPath
+        if (!outPath.startsWith(destRoot)) {
+          Log.w(TAG, "Skipping zip entry outside target dir: ${entry.name}")
+        } else if (entry.isDirectory) {
           File(outPath).mkdirs()
         } else {
+          outFile.parentFile?.mkdirs()
           FileOutputStream(outPath).use { out ->
             var len: Int
             while (zipIn.read(buffer).also { len = it } > 0) {
