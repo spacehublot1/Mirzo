@@ -343,7 +343,7 @@ private fun SettingsMain(
       RowDivider()
       NavItem(Icons.Rounded.AutoAwesome, tr("settings.skills", "Skills"), tr("settings.skills_desc", "Instruction packs the model can load on demand")) { openPage("skills") }
       RowDivider()
-      NavItem(Icons.Rounded.Memory, tr("settings.memory", "Memory"), tr("settings.memory_desc", "Notes & documents Rin can recall")) { openPage("docs") }
+      NavItem(Icons.Rounded.Memory, tr("settings.memory", "Memory"), tr("settings.memory_desc", "Notes & documents Cloud Agent can recall")) { openPage("docs") }
     }
 
     SectionLabel(tr("settings.sec_privacy", "Privacy & data"))
@@ -356,7 +356,7 @@ private fun SettingsMain(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-      Text(tr("settings.about_app", "Rin"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(tr("settings.about_app", "Cloud Agent"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Text(tr("settings.about_author", "by Loke-60000"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
@@ -461,7 +461,7 @@ private fun PreferencesPage(state: ChatUiState, viewModel: MainChatViewModel, op
             onValueChange = { name = it },
             modifier = Modifier.weight(1f),
             singleLine = true,
-            placeholder = { Text(tr("settings.your_name_hint", "How Rin addresses you")) },
+            placeholder = { Text(tr("settings.your_name_hint", "How Cloud Agent addresses you")) },
           )
           androidx.compose.material3.Button(
             onClick = { viewModel.setUsername(name) },
@@ -492,7 +492,7 @@ private fun PreferencesPage(state: ChatUiState, viewModel: MainChatViewModel, op
         showLang = true
       }
       RowDivider()
-      NavItem(Icons.Rounded.Description, tr("settings.system_prompt", "System prompt"), tr("settings.system_prompt_desc", "Rewrite how Rin behaves")) { openPage("prompt") }
+      NavItem(Icons.Rounded.Description, tr("settings.system_prompt", "System prompt"), tr("settings.system_prompt_desc", "Rewrite how Cloud Agent behaves")) { openPage("prompt") }
       RowDivider()
       ToggleItem(Icons.Rounded.Mic, tr("settings.voice_typing", "Voice typing"), tr("settings.voice_typing_short", "On-device speech-to-text (~40 MB)"), state.sttEnabled, viewModel::setSttEnabled)
       RowDivider()
@@ -566,7 +566,7 @@ private fun SystemPromptPage(state: ChatUiState, onSave: (String) -> Unit) {
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text(tr("prompt.desc", "Customize how Rin behaves. Saved for all chats."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(tr("prompt.desc", "Customize how Cloud Agent behaves. Saved for all chats."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 8)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       androidx.compose.material3.Button(onClick = { onSave(prompt) }) { Text(tr("common.save", "Save")) }
@@ -588,7 +588,7 @@ private fun WebSearchPage(state: ChatUiState, viewModel: MainChatViewModel) {
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Text(tr("search.desc", "When enabled, Rin searches the web before answering."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(tr("search.desc", "When enabled, Cloud Agent searches the web before answering."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     options.forEach { (value, label) ->
       Row(
         modifier = Modifier.fillMaxWidth().clickable { viewModel.setWebSearchProvider(value) },

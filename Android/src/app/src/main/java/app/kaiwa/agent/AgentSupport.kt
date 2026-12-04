@@ -184,7 +184,7 @@ class ConfirmActionActivity : Activity() {
     super.onCreate(savedInstanceState)
     id = intent.getIntExtra("id", 0)
     AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-      .setTitle(intent.getStringExtra("title") ?: "RIN")
+      .setTitle(intent.getStringExtra("title") ?: "Cloud Agent")
       .setMessage(intent.getStringExtra("details") ?: "")
       .setPositiveButton("Ҳа, бажар") { _, _ -> answer(true) }
       .setNegativeButton("Йўқ") { _, _ -> answer(false) }

@@ -227,7 +227,7 @@ private fun TranscribeTool(running: Boolean, supportsAudio: Boolean, onTranscrib
     verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
     Text(
-      tr("tool.transcribe_desc", "Record speech and Rin writes it down. Needs an audio-capable on-device model."),
+      tr("tool.transcribe_desc", "Record speech and Cloud Agent writes it down. Needs an audio-capable on-device model."),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = androidx.compose.ui.text.style.TextAlign.Center,

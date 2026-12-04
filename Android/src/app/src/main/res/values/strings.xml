@@ -18,9 +18,9 @@
   <string name="aichat_initializing_title" translatable="true">Initializing model</string>
   <string name="aichat_initializing_content" translatable="true">Sit tight, this can take up to 1 minute</string>
   <string name="app_intro" translatable="true">Explore a world of amazing on-device models from</string>
-  <string name="app_name" translatable="true">Rin</string>
+  <string name="app_name" translatable="true">Cloud Agent</string>
   <string name="app_name_first_part" translatable="true">OK</string>
-  <string name="app_name_second_part" translatable="true">Rin</string>
+  <string name="app_name_second_part" translatable="true">Cloud Agent</string>
   <string name="askimage_emptystate_title" translatable="true">Ask Image</string>
   <string name="askimage_emptystate_content" translatable="true">To get started, tap the + below to add an image (max 10 images per chat) and type a prompt to ask a question about it!</string>
   <string name="askimage_emptystate_content_aicore" translatable="true">To get started, tap the + below to add an image (max 1 image per chat) and type a prompt to ask a question about it!</string>
@@ -178,7 +178,7 @@
   <string name="test" translatable="true">Test</string>
   <string name="text_image_generation_text_field_placeholder" translatable="true">Type prompt…</string>
   <string name="text_input_placeholder_llm_chat" translatable="true">Type prompt…</string>
-  <string name="tos_dialog_title_app" translatable="true">Welcome to Rin</string>
+  <string name="tos_dialog_title_app" translatable="true">Welcome to Cloud Agent</string>
   <string name="tos_dialog_title_gemma" translatable="true">Gemma Terms of Use</string>
   <string name="tos_dialog_accept_and_continue_button_label" translatable="true">Accept &amp; continue</string>
   <string name="tos_dialog_agree_and_continue_button_label" translatable="true">Agree &amp; continue</string>
@@ -331,7 +331,7 @@
   <string name="mcp_tool_revoke_permission_content" translatable="true">Are you sure you want to revoke permission to automatically call this tool?</string>
   <string name="manage_mcp_servers" translatable="true">Manage MCP servers</string>
   <string name="add_mcp_server" translatable="true">Add MCP server</string>
-  <string name="learn_more_about_mcp" translatable="true">Learn more about MCP in Rin</string>
+  <string name="learn_more_about_mcp" translatable="true">Learn more about MCP in Cloud Agent</string>
   <string name="learn_more_about_mcp_short" translatable="true">Learn more</string>
   <string name="search_mcp_server" translatable="true">Search for an MCP server</string>
   <plurals name="mcp_servers_count" translatable="true">
@@ -491,5 +491,5 @@
   <!-- Content description spoken when the "chat history" icon is focused. [CHAR_LIMIT=NONE] -->
   <string name="cd_chat_history">Chat history</string>
 
-    <string name="agent_accessibility_description">RIN reads the screen and taps buttons in other apps (Telegram, WhatsApp, Instagram…) only when you give it a command. Nothing is sent anywhere by itself.</string>
+    <string name="agent_accessibility_description">Cloud Agent reads the screen and taps buttons in other apps (Telegram, WhatsApp, Instagram…) only when you give it a command. Nothing is sent anywhere by itself.</string>
 </resources>

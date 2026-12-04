@@ -280,7 +280,7 @@ internal fun InputBar(
           } else {
             if (shownText.isEmpty()) {
               Text(
-                if (voiceActive) tr("chat.listening", "Listening…") else tr("chat.message_hint", "Message Rin"),
+                if (voiceActive) tr("chat.listening", "Listening…") else tr("chat.message_hint", "Message Cloud Agent"),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )

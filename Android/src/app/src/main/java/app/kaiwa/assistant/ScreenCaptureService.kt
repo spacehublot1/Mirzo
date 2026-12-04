@@ -174,7 +174,7 @@ class ScreenCaptureService : Service() {
     }
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(R.drawable.gemma_logo)
-      .setContentTitle("Rin")
+      .setContentTitle("Cloud Agent")
       .setContentText("Capturing your screen…")
       .setOngoing(true)
       .setPriority(NotificationCompat.PRIORITY_MIN)

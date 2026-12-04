@@ -89,6 +89,12 @@ class VoskStt @Inject constructor(@ApplicationContext private val context: Conte
     }
   }
 
+  /** A fresh free-form recogniser on the loaded model (used by the wake-word service), or null. */
+  fun newRecognizer(): Recognizer? = model?.let { Recognizer(it, SAMPLE_RATE) }
+
+  val sampleRate: Float
+    get() = SAMPLE_RATE
+
   /** Begins listening; results map onto [listener]. Must be called from the main thread. */
   fun start(listener: SttManager.Listener) {
     val m = model

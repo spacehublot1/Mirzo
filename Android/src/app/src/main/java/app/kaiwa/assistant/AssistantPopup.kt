@@ -330,7 +330,7 @@ private fun AnswerCard(
         IconButton(onClick = onOpenApp, modifier = Modifier.size(36.dp)) {
           Icon(
             Icons.Rounded.OpenInNew,
-            contentDescription = tr("assistant.continue_in_gemma", "Continue in Rin"),
+            contentDescription = tr("assistant.continue_in_gemma", "Continue in Cloud Agent"),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
           )
@@ -406,7 +406,7 @@ private fun InputPill(
       Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
         if (shownText.isEmpty()) {
           Text(
-            if (listening) tr("chat.listening", "Listening…") else tr("assistant.ask_gemma", "Ask Rin"),
+            if (listening) tr("chat.listening", "Listening…") else tr("assistant.ask_gemma", "Ask Cloud Agent"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -450,7 +450,7 @@ private fun InputPill(
         IconButton(onClick = onOpenApp, modifier = Modifier.size(44.dp)) {
           Icon(
             Icons.Rounded.OpenInNew,
-            contentDescription = tr("assistant.open_gemma", "Open Rin"),
+            contentDescription = tr("assistant.open_gemma", "Open Cloud Agent"),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
           )
@@ -538,11 +538,11 @@ private fun NoModelCard(onOpenApp: () -> Unit) {
     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       DragHandle()
       Text(
-        tr("assistant.no_model", "No model is ready yet. Open Rin to download a model or pick a cloud model, then come back."),
+        tr("assistant.no_model", "No model is ready yet. Open Cloud Agent to download a model or pick a cloud model, then come back."),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      TextButton(onClick = onOpenApp) { Text(tr("assistant.open_gemma", "Open Rin")) }
+      TextButton(onClick = onOpenApp) { Text(tr("assistant.open_gemma", "Open Cloud Agent")) }
     }
   }
 }

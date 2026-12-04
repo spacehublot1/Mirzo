@@ -91,7 +91,7 @@ constructor(
   // The popup runs an isolated, ephemeral conversation so it never disturbs the on-screen chat.
   private var localConversation: Conversation? = null
   private var localIsDetached = false
-  // The full popup transcript, published to the app only if the user taps "Open Rin".
+  // The full popup transcript, published to the app only if the user taps "Open Cloud Agent".
   private val transcript = mutableListOf<ChatMessage>()
 
   /** Reuses the warm shared engine if loaded; otherwise loads the model. Runs at most once. */

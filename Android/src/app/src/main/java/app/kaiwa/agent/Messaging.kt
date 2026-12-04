@@ -58,14 +58,19 @@ object Messaging {
   suspend fun sendToTelegramSaved(context: Context, text: String, uris: List<Uri>): String =
     telegram(context, chatLabels = SAVED, text = text, uris = uris, who = "Избранное")
 
-  suspend fun telegramToContact(context: Context, name: String, text: String, uris: List<Uri> = emptyList()): String =
-    telegram(context, chatLabels = listOf(name), text = text, uris = uris, who = name)
+  suspend fun telegramToContact(context: Context, name: String, text: String, uris: List<Uri> = emptyList()): String {
+    if (uris.isEmpty() && isUsername(name)) {
+      val pkg = installed(context, TELEGRAM) ?: return "Telegram ўрнатилмаган"
+      return linkChat(context, pkg, "https://t.me/${name.trim().removePrefix("@")}", text, "Telegram ${name.trim()}")
+    }
+    return telegram(context, chatLabels = listOf(name), text = text, uris = uris, who = name)
+  }
 
   private suspend fun telegram(context: Context, chatLabels: List<String>, text: String, uris: List<Uri>, who: String): String {
     val pkg = installed(context, TELEGRAM) ?: return "Telegram ўрнатилмаган"
     starter(context).startActivity(shareIntent(pkg, text, uris))
     if (!AgentAccessibilityService.isOn) {
-      return "Telegram очилди: «$who»ни танлаб юборинг (автомат юбориш учун Махсус имкониятлардан RIN'ни ёқинг)"
+      return "Telegram очилди: «$who»ни танлаб юборинг (автомат юбориш учун Махсус имкониятлардан «Cloud Agent»ни ёқинг)"
     }
     if (!AgentAccessibilityService.waitForApp(pkg.substringBeforeLast('.'), 8000)) return "Telegram очилмади"
     delay(900)
@@ -80,8 +85,30 @@ object Messaging {
     }
     if (!picked) return "Telegram'да «$who» топилмади — ўзингиз танланг"
     delay(1200)
-    val sent = AgentAccessibilityService.waitAndClick(SEND, 6000, exact = true) || AgentAccessibilityService.waitAndClick(SEND, 2000)
+    val sent = pressSend(6000)
     return if (sent) "Telegram: «$who»га юборилди" else "Telegram'да «$who» очилди, «Юбориш»ни босинг"
+  }
+
+  /** Label first (exact, any language), then the button next to the input field. */
+  private suspend fun pressSend(timeoutMs: Long): Boolean =
+    AgentAccessibilityService.waitAndClick(SEND, timeoutMs / 2, exact = true) ||
+      AgentAccessibilityService.waitAndClickSendNearInput(timeoutMs / 2) ||
+      AgentAccessibilityService.waitAndClick(SEND, 1500)
+
+  private fun isUsername(s: String) = s.trim().let { it.startsWith("@") || (it.isNotEmpty() && !it.contains(' ') && it.any { c -> c == '_' || c == '.' || c.isDigit() }) }
+
+  /** Opens a chat by link (t.me / ig.me), types the text and sends: the most reliable path. */
+  private suspend fun linkChat(context: Context, pkg: String, link: String, text: String, label: String): String {
+    starter(context).startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    if (!AgentAccessibilityService.isOn) return "$label чат очилди: матнни ёзиб юборинг (автомат учун Махсус имкониятларни ёқинг)"
+    if (!AgentAccessibilityService.waitForApp(pkg.substringBeforeLast('.'), 8000)) return "$label очилмади"
+    delay(1800)
+    if (!AgentAccessibilityService.typeText(text)) {
+      delay(1200)
+      if (!AgentAccessibilityService.typeText(text)) return "$label чат очилди, лекин матн майдони топилмади"
+    }
+    delay(500)
+    return if (pressSend(5000)) "$label: юборилди" else "$label: матн ёзилди, «Юбориш»ни босинг"
   }
 
   suspend fun whatsapp(context: Context, contact: ContactMatch, text: String, uris: List<Uri> = emptyList()): String {
@@ -101,12 +128,13 @@ object Messaging {
     delay(1200)
     val sent =
       AgentAccessibilityService.waitAndClickId(listOf("$pkg:id/send", "$pkg:id/send_btn"), 5000) ||
-        AgentAccessibilityService.waitAndClick(SEND, 3000, exact = true)
+        pressSend(4000)
     return if (sent) "WhatsApp: ${contact.name}га юборилди" else "WhatsApp'да чат очилди, «Юбориш»ни босинг"
   }
 
   suspend fun instagram(context: Context, name: String, text: String): String {
     installed(context, listOf(INSTAGRAM)) ?: return "Instagram ўрнатилмаган"
+    if (isUsername(name)) return linkChat(context, INSTAGRAM, "https://ig.me/m/${name.trim().removePrefix("@")}", text, "Instagram ${name.trim()}")
     starter(context).startActivity(shareIntent(INSTAGRAM, text, emptyList()))
     if (!AgentAccessibilityService.isOn) return "Instagram очилди: қабул қилувчини танланг (автомат учун Махсус имкониятларни ёқинг)"
     if (!AgentAccessibilityService.waitForApp(INSTAGRAM, 8000)) return "Instagram очилмади"
@@ -115,7 +143,7 @@ object Messaging {
     delay(2000)
     if (!AgentAccessibilityService.waitAndClick(listOf(name), 4000)) return "Instagram'да «$name» топилмади — ўзингиз танланг"
     delay(800)
-    val sent = AgentAccessibilityService.waitAndClick(SEND, 5000, exact = true)
+    val sent = pressSend(6000)
     return if (sent) "Instagram: $name га юборилди" else "Instagram'да «Юбориш»ни босинг"
   }
 }

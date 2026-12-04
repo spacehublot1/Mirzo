@@ -139,6 +139,36 @@ class AgentAccessibilityService : AccessibilityService() {
       return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
+    /**
+     * Messenger-agnostic Send: the clickable element sitting to the right of the message input
+     * (where Telegram, WhatsApp, Instagram and most chat apps put it), rightmost first.
+     */
+    fun clickSendNearInput(): Boolean {
+      val nodes = allNodes().filter { it.isVisibleToUser }
+      val input = nodes.lastOrNull { it.isEditable } ?: return false
+      val ib = Rect().also { input.getBoundsInScreen(it) }
+      val band = (ib.height() / 2).coerceAtLeast(60)
+      val candidate =
+        nodes
+          .filter { (it.isClickable || it.isLongClickable) && !it.isEditable }
+          .map { it to Rect().also { r -> it.getBoundsInScreen(r) } }
+          .filter { (_, r) ->
+            r.width() in 20..400 && r.left >= ib.right - 40 && r.centerY() in (ib.top - band)..(ib.bottom + band)
+          }
+          .maxByOrNull { (_, r) -> r.right }
+          ?.first ?: return false
+      return click(candidate)
+    }
+
+    suspend fun waitAndClickSendNearInput(timeoutMs: Long = 3000): Boolean {
+      val end = System.currentTimeMillis() + timeoutMs
+      while (System.currentTimeMillis() < end) {
+        if (clickSendNearInput()) return true
+        delay(300)
+      }
+      return false
+    }
+
     fun scroll(down: Boolean): Boolean {
       val n = allNodes().firstOrNull { it.isScrollable && it.isVisibleToUser } ?: return false
       return n.performAction(

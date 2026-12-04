@@ -47,6 +47,23 @@ object QuickCommands {
     val front = t.hasAny(FRONT)
     val exec: suspend (String, JsonObject) -> String = { name, a -> AgentTools.execute(context, name, a) }
 
+    // Always-listening wake word on/off, and custom wake word ("uyg'otish so'zi: Salom").
+    if (t.has("uygotish sozi", "uygotuvchi soz", "slovo aktivatsii", "wake word")) {
+      val w = raw.substringAfter(':', "").trim()
+      if (w.length < 3) return "Уйғотиш сўзини ':' дан кейин ёзинг, масалан: «Уйғотиш сўзи: Жарвис»"
+      WakeWordService.setWakeWord(context, w)
+      return "Уйғотиш сўзи: «$w»" + if (WakeWordService.running) " (кейинги тинглашдан бошлаб)" else ""
+    }
+    if (t.tok("jarvis", "djarvis", "dzharvis") || t.has("doim eshit", "doimiy eshit", "doim tingla", "doimiy tingla", "postoyanno slushay", "slushay vsegda")) {
+      // Only when the sentence is about listening itself ("Жарвисни ёқ"), not "Жарвис, фонарни ёқ".
+      val aboutListening = t.tokens.size <= 3 || t.tok("eshit", "tingla", "slush", "rejim")
+      val off = aboutListening && (t.tok("ochir", "uchir", "vykl", "toxtat", "stop") || t.has("eshitma", "tinglama", "ne slushay"))
+      if (off) return WakeWordService.stop(context)
+      if (aboutListening && (t.tok("yoq", "yon", "vkl", "boshla", "faol") || t.has("doim eshit", "doimiy eshit", "doim tingla", "doimiy tingla", "slushay"))) {
+        return WakeWordService.start(context)
+      }
+    }
+
     // Video
     if (t.tok("video", "vidos")) {
       if (t.tok("toxtat", "stop", "ostanov", "bas", "tugat")) return exec("stop_video", JsonObject())

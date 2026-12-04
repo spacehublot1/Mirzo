@@ -64,7 +64,7 @@ class CameraCaptureService : LifecycleService() {
 
   private fun goForeground(text: String, withMic: Boolean) {
     val nm = getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel(CHANNEL, "RIN camera", NotificationManager.IMPORTANCE_LOW))
+    nm.createNotificationChannel(NotificationChannel(CHANNEL, "Cloud Agent camera", NotificationManager.IMPORTANCE_LOW))
     val stop =
       PendingIntent.getService(
         this,
@@ -75,7 +75,7 @@ class CameraCaptureService : LifecycleService() {
     val n =
       Notification.Builder(this, CHANNEL)
         .setSmallIcon(android.R.drawable.presence_video_online)
-        .setContentTitle("RIN")
+        .setContentTitle("Cloud Agent")
         .setContentText(text)
         .setOngoing(true)
         .addAction(Notification.Action.Builder(null, "Тўхтатиш", stop).build())
@@ -91,7 +91,7 @@ class CameraCaptureService : LifecycleService() {
       NOTIF_ID + 1,
       Notification.Builder(this, CHANNEL)
         .setSmallIcon(android.R.drawable.presence_video_online)
-        .setContentTitle("RIN")
+        .setContentTitle("Cloud Agent")
         .setContentText(text)
         .setAutoCancel(true)
         .build(),
@@ -115,7 +115,7 @@ class CameraCaptureService : LifecycleService() {
         provider.bindToLifecycle(this, selector(front), capture)
         lifecycleScope.launch {
           delay(900) // let auto-exposure settle
-          val values = mediaValues("RIN_${System.currentTimeMillis()}.jpg", "image/jpeg", "Pictures/RIN")
+          val values = mediaValues("CloudAgent_${System.currentTimeMillis()}.jpg", "image/jpeg", "Pictures/CloudAgent")
           val opts =
             ImageCapture.OutputFileOptions.Builder(
                 contentResolver,
@@ -177,13 +177,14 @@ class CameraCaptureService : LifecycleService() {
         val videoCapture = VideoCapture.withOutput(recorder)
         provider.unbindAll()
         provider.bindToLifecycle(this, selector(front), videoCapture)
-        val values = mediaValues("RIN_${System.currentTimeMillis()}.mp4", "video/mp4", "Movies/RIN")
+        val values = mediaValues("CloudAgent_${System.currentTimeMillis()}.mp4", "video/mp4", "Movies/CloudAgent")
         val out =
           MediaStoreOutputOptions.Builder(contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
             .setContentValues(values)
             .build()
         var pending = recorder.prepareRecording(this, out)
         if (audio) pending = pending.withAudioEnabled()
+        isRecording = true
         recording =
           pending.start(ContextCompat.getMainExecutor(this)) { ev ->
             if (ev is VideoRecordEvent.Finalize) onVideoDone(ev, follow)
@@ -203,6 +204,7 @@ class CameraCaptureService : LifecycleService() {
 
   private fun onVideoDone(ev: VideoRecordEvent.Finalize, follow: VideoFollowUp) {
     recording = null
+    isRecording = false
     stopJob?.cancel()
     withProvider { it.unbindAll() }
     val uri = ev.outputResults.outputUri.takeIf { it != Uri.EMPTY }
@@ -214,7 +216,7 @@ class CameraCaptureService : LifecycleService() {
     }
     lastMedia = uri
     if (!follow.sendToTelegramSaved) {
-      notifyDone("Видео галереяга сақланди (Movies/RIN)")
+      notifyDone("Видео галереяга сақланди (Movies/CloudAgent)")
       stopForeground(STOP_FOREGROUND_REMOVE)
       stopSelf()
       return
@@ -246,6 +248,10 @@ class CameraCaptureService : LifecycleService() {
 
     /** The last photo/video RIN captured (so "send it to Telegram" can attach it). */
     @Volatile var lastMedia: Uri? = null
+
+    /** True while a timed video is being recorded (the wake-word listener frees the mic meanwhile). */
+    @Volatile var isRecording = false
+      private set
 
     private val photoRequests = ConcurrentHashMap<Int, CompletableDeferred<Uri?>>()
     private val ids = AtomicInteger(1)

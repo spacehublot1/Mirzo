@@ -83,7 +83,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="${appIcon}"
-        android:label="Rin"
+        android:label="Cloud Agent"
         android:roundIcon="${appIcon}"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gallery"
@@ -210,9 +210,14 @@
             android:foregroundServiceType="camera|microphone" />
 
         <service
+            android:name=".agent.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
             android:name=".agent.AgentAccessibilityService"
             android:exported="false"
-            android:label="RIN"
+            android:label="Cloud Agent"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

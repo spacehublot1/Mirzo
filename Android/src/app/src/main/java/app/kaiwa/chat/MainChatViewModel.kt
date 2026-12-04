@@ -161,6 +161,7 @@ constructor(
   private val prefs = ChatPrefs(appContext)
   private val rag = RagStore(appContext, embedder)
   private val webSearch = WebSearchEngine(prefs)
+  private val cloudAgent = app.kaiwa.agent.CloudAgent(appContext)
   private val remote = RemoteChatClient()
   private val tts = TtsManager(appContext)
   private val stt = SttManager(appContext)
@@ -754,7 +755,10 @@ constructor(
     val effectiveText = augmented.ifBlank { if (images.isNotEmpty()) IMAGE_ONLY_PROMPT else "" }
 
     val api = activeApi
-    if (api != null) {
+    if (api != null && images.isEmpty() && audioClips.isEmpty()) {
+      // rin-secure agent: cloud chat runs as the full phone agent (tools + web search).
+      runAgentTurn(api, effectiveText)
+    } else if (api != null) {
       runRemoteStream(api, effectiveText, images)
     } else {
       val contents = mutableListOf<Content>()
@@ -791,6 +795,28 @@ constructor(
         chunk.channels["thought"]?.let { thought.append(it) }
         _uiState.update { it.copy(streamingText = answer.toString(), streamingThinking = thought.toString()) }
       }
+  }
+
+  private suspend fun runAgentTurn(config: ApiModelConfig, userText: String) {
+    try {
+      val history =
+        _uiState.value.messages
+          .dropLast(1)
+          .takeLast(10)
+          .filter { it.text.isNotBlank() }
+          .map { (if (it.role == ChatRole.ASSISTANT) "assistant" else "user") to it.text }
+      val (reply, actions) = cloudAgent.run(config, userText, history)
+      val text =
+        if (actions.isEmpty()) reply
+        else (reply + "\n\n" + actions.joinToString("\n") { "• $it" }).trim()
+      commitAssistant(text.ifBlank { "Тайёр" }, "", runActions = false)
+    } catch (e: Exception) {
+      if (e is CancellationException) throw e
+      Log.e(TAG, "Agent turn failed", e)
+      _uiState.update {
+        it.copy(streaming = false, streamingText = "", streamingThinking = "", phase = ChatPhase.ERROR, errorMessage = e.message ?: "Error")
+      }
+    }
   }
 
   private suspend fun runRemoteStream(config: ApiModelConfig, augmentedUserText: String, images: List<Bitmap>) {

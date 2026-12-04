@@ -7,7 +7,7 @@ import app.kaiwa.chat.ChatMessage
 
 /**
  * Process-level hand-off of the assistant popup's transcript to the main app. The popup chat is
- * ephemeral and never saved on its own; it's only published here when the user taps "Open Rin"
+ * ephemeral and never saved on its own; it's only published here when the user taps "Open Cloud Agent"
  * to continue it. The chat screen consumes (and clears) it on next launch.
  */
 object PopupHandoff {

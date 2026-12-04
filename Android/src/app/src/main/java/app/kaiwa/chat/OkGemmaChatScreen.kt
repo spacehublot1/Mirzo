@@ -145,7 +145,7 @@ fun OkGemmaChatScreen(
     }
   }
 
-  // Adopt a transcript handed over from the assistant popup ("Open Rin" continues that chat).
+  // Adopt a transcript handed over from the assistant popup ("Open Cloud Agent" continues that chat).
   LaunchedEffect(Unit) {
     app.kaiwa.assistant.PopupHandoff.consume()?.let {
       viewModel.adoptPopupConversation(it)
@@ -254,7 +254,7 @@ fun OkGemmaChatScreen(
             // for that conversation, so it becomes a plain, non-interactive title.
             if (hasMessages) {
               Column {
-                Text("Rin", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Cloud Agent", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (state.modelName.isNotEmpty()) {
                   Text(
                     state.modelName,
@@ -271,7 +271,7 @@ fun OkGemmaChatScreen(
                 modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { menuOpen = true }.padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Column {
-                  Text("Rin", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                  Text("Cloud Agent", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                   if (state.modelName.isNotEmpty()) {
                     Text(
                       state.modelName,
@@ -515,7 +515,7 @@ private fun ChatDrawer(
   ModalDrawerSheet {
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
       Text(
-        "Rin",
+        "Cloud Agent",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 12.dp),

@@ -29,13 +29,29 @@ class AssistantOverlayActivity : ComponentActivity() {
 
   // This activity is singleInstance, so a lingering instance is reused on the next summon and
   // onCreate won't re-run. Recreate it so every summon gets a fresh, freshly-prepared popup.
+  override fun onStart() {
+    super.onStart()
+    app.kaiwa.agent.WakeWordService.popupActive = true
+  }
+
+  override fun onStop() {
+    app.kaiwa.agent.WakeWordService.popupActive = false
+    super.onStop()
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    setIntent(intent)
     recreate()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
+
+    // rin-secure agent: opened by the wake word → start listening right away.
+    if (intent?.getBooleanExtra(app.kaiwa.agent.WakeWordService.EXTRA_AUTO_VOICE, false) == true) {
+      window.decorView.postDelayed({ assistantViewModel.startVoiceInput(false) }, 800)
+    }
 
     // Each summon starts without a stale screenshot — the user re-captures via "See screen".
     ScreenContextHolder.screenshot = null

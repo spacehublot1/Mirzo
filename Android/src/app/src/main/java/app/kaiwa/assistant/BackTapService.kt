@@ -95,12 +95,12 @@ class BackTapService : Service() {
     if (manager.getNotificationChannel(CHANNEL_ID) == null) {
       manager.createNotificationChannel(
         NotificationChannel(CHANNEL_ID, "Double-tap gesture", NotificationManager.IMPORTANCE_MIN)
-          .apply { description = "Lets Rin watch for a double-tap on the back of the phone." }
+          .apply { description = "Lets Cloud Agent watch for a double-tap on the back of the phone." }
       )
     }
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(R.drawable.gemma_logo)
-      .setContentTitle("Rin")
+      .setContentTitle("Cloud Agent")
       .setContentText("Double-tap the back to open the assistant")
       .setOngoing(true)
       .setPriority(NotificationCompat.PRIORITY_MIN)

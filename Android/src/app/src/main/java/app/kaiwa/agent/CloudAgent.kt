@@ -37,7 +37,7 @@ class CloudAgent(private val context: Context) {
   private fun systemPrompt(extra: String): String {
     val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm, EEEE"))
     return """
-      You are RIN, a voice assistant that controls the user's Android phone (like Jarvis).
+      You are Cloud Agent, a voice assistant that controls the user's Android phone (like Jarvis).
       Now: $now.
       - Do what the user asks by calling the phone tools. Chain several tools when needed
         (e.g. take_photo then send_to_telegram_saved with attach_last_media=true).
@@ -98,7 +98,7 @@ class CloudAgent(private val context: Context) {
         client.post(openAiUrl(cfg)) {
           contentType(ContentType.Application.Json)
           if (cfg.apiKey.isNotBlank()) header("Authorization", "Bearer ${cfg.apiKey}")
-          if (cfg.provider == ApiProvider.OPENROUTER) header("X-Title", "RIN")
+          if (cfg.provider == ApiProvider.OPENROUTER) header("X-Title", "Cloud Agent")
           setBody(body.toString())
         }
       val text = resp.bodyAsText()
@@ -120,7 +120,7 @@ class CloudAgent(private val context: Context) {
         val args = runCatching { JsonParser.parseString(argStr).asJsonObject }.getOrDefault(JsonObject())
         val result = AgentTools.execute(context, name, args)
         Log.d(TAG, "tool $name -> ${result.take(120)}")
-        if (name != "read_screen") actions.add(result)
+        if (name != "read_screen" && name != "web_search") actions.add(result)
         messages.add(
           JsonObject().apply {
             addProperty("role", "tool")
@@ -181,7 +181,7 @@ class CloudAgent(private val context: Context) {
         val args = u.getAsJsonObject("input") ?: JsonObject()
         val result = AgentTools.execute(context, name, args)
         Log.d(TAG, "tool $name -> ${result.take(120)}")
-        if (name != "read_screen") actions.add(result)
+        if (name != "read_screen" && name != "web_search") actions.add(result)
         results.add(
           JsonObject().apply {
             addProperty("type", "tool_result")
