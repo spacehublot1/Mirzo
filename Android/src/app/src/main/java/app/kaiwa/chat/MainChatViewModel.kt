@@ -638,7 +638,35 @@ constructor(
     if ((trimmed.isEmpty() && images.isEmpty() && audioClips.isEmpty()) || _uiState.value.streaming)
       return
     if (activeApi == null && engine.conversation == null) {
-      _uiState.update { it.copy(phase = ChatPhase.ERROR, errorMessage = "Model is not ready yet") }
+      // rin-secure agent: without any model, simple phone commands still work offline.
+      if (images.isNotEmpty() || audioClips.isNotEmpty()) {
+        _uiState.update { it.copy(phase = ChatPhase.ERROR, errorMessage = "Model is not ready yet") }
+        return
+      }
+      streamJob =
+        viewModelScope.launch(Dispatchers.Default) {
+          val quick =
+            try {
+              app.kaiwa.agent.QuickCommands.tryHandle(appContext, trimmed)
+            } catch (e: Exception) {
+              "Хато: ${e.message}"
+            }
+          if (quick == null) {
+            _uiState.update {
+              it.copy(
+                phase = ChatPhase.ERROR,
+                errorMessage = "Бу буйруқ учун модел керак: Созламалар → Провайдерлар (булут) ёки Download local models",
+              )
+            }
+            return@launch
+          }
+          if (current.title == "New chat") current.title = trimmed.take(40)
+          val userMsg = ChatMessage(role = ChatRole.USER, text = trimmed)
+          pendingUser = userMsg
+          pendingUserPersisted = false
+          _uiState.update { it.copy(messages = it.messages + userMsg, streaming = true, streamingText = "", streamingThinking = "", errorMessage = "") }
+          commitAssistant(quick, "", runActions = false)
+        }
       return
     }
     if (current.title == "New chat")
