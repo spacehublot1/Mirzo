@@ -83,6 +83,8 @@ android {
   kotlinOptions {
     jvmTarget = "11"
     freeCompilerArgs += "-Xcontext-receivers"
+    // LiteRT-LM 0.18 ships Kotlin 2.4 metadata (same flag upstream AI Edge Gallery uses).
+    freeCompilerArgs += "-Xskip-metadata-version-check"
   }
   buildFeatures {
     compose = true
