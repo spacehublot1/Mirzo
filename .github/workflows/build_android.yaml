@@ -86,8 +86,9 @@ jobs:
       - name: Build release APK (non-debuggable)
         env:
           RIN_KEYSTORE_PASSWORD: ${{ secrets.RIN_KEYSTORE_PASSWORD }}
-          RIN_KEY_ALIAS: ${{ secrets.RIN_KEY_ALIAS }}
-          RIN_KEY_PASSWORD: ${{ secrets.RIN_KEY_PASSWORD }}
+          # Only two secrets are needed: RIN_KEYSTORE_BASE64 and RIN_KEYSTORE_PASSWORD.
+          RIN_KEY_ALIAS: ${{ secrets.RIN_KEY_ALIAS || 'cloudagent' }}
+          RIN_KEY_PASSWORD: ${{ secrets.RIN_KEY_PASSWORD || secrets.RIN_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK and print its SHA-256
