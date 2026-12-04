@@ -183,6 +183,9 @@ constructor(
           transcript.add(ChatMessage(ChatRole.ASSISTANT, quick))
           _uiState.update { it.copy(response = quick, phase = AssistantPhase.DONE) }
           maybeSpeak(quick)
+        } else if (apiConfig != null && !app.kaiwa.agent.Net.online(appContext)) {
+          val msg = "Интернет йўқ: булут AI ишламайди. Юқоридаги менюдан Gemma (интернетсиз) моделини танланг — оддий буйруқлар эса ҳозир ҳам ишлайди."
+          _uiState.update { it.copy(response = msg, phase = AssistantPhase.DONE) }
         } else {
           withContext(Dispatchers.Main) { askModel(trimmed, includeScreenContext, userImages) }
         }
