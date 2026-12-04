@@ -136,6 +136,10 @@ dependencies {
   implementation(libs.androidx.documentfile)
   implementation(libs.moshi.kotlin)
   kapt(libs.hilt.android.compiler)
+  // LiteRT-LM 0.18 carries Kotlin 2.4 metadata: annotation processors need the matching reader (as upstream Gallery).
+  kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
+  ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
+  annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
   testImplementation(libs.junit)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
@@ -176,3 +180,5 @@ protobuf {
   protoc { artifact = "com.google.protobuf:protoc:3.25.5" }
   generateProtoTasks { all().forEach { it.plugins { create("java") { option("lite") } } } }
 }
+
+configurations.all { resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0") }
