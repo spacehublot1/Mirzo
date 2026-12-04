@@ -81,7 +81,9 @@ class SttManager(private val context: Context) {
         RecognizerIntent.EXTRA_LANGUAGE_MODEL,
         RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
       )
-      putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+      val lang = speechLocale(context).toLanguageTag()
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
       putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
       // Prefer on-device recognition to keep it private and power-cheap; the system falls back to
       // network recognition if no offline model is installed.

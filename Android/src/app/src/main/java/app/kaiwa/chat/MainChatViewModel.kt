@@ -962,6 +962,13 @@ constructor(
     prefs.appLanguage = code
     Strings.setLanguage(appContext, code)
     _uiState.update { it.copy(appLanguage = code) }
+    // Speech follows the app language (e.g. Uzbek → Uzbek Vosk model); fetch/load it in the background.
+    if (prefs.sttEnabled) {
+      viewModelScope.launch(Dispatchers.IO) {
+        voskStt.prepare()
+        refreshModelStorage()
+      }
+    }
     // Re-seed the on-device system prompt so the language instruction takes effect immediately.
     if (activeApi == null) engine.resetConversation(engine.buildSystemPrompt(prefs.effectiveSystemPrompt()))
   }

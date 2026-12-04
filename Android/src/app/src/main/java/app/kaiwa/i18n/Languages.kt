@@ -22,6 +22,7 @@ val APP_LANGUAGES =
     AppLanguage("nl", "Nederlands", "Dutch"),
     AppLanguage("ru", "Русский", "Russian"),
     AppLanguage("tr", "Türkçe", "Turkish"),
+    AppLanguage("uz", "Ўзбекча", "Uzbek (write in Cyrillic script)"),
     AppLanguage("pl", "Polski", "Polish"),
     AppLanguage("ar", "العربية", "Arabic"),
     AppLanguage("hi", "हिन्दी", "Hindi"),

@@ -15,6 +15,7 @@ private const val TAG = "AGTts"
  * aloud — no model download, negligible battery impact (the system engine runs the synthesis).
  */
 class TtsManager(context: Context) {
+  private val appContext = context.applicationContext
   @Volatile private var ready = false
   @Volatile private var initFailed = false
   private var engine: TextToSpeech? = null
@@ -26,7 +27,16 @@ class TtsManager(context: Context) {
     engine =
       TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
-          engine?.language = Locale.getDefault()
+          val wanted = speechLocale(appContext)
+          val e = engine
+          if (e != null && e.isLanguageAvailable(wanted) >= TextToSpeech.LANG_AVAILABLE) {
+            e.language = wanted
+          } else {
+            if (wanted.language != Locale.getDefault().language) {
+              Log.w(TAG, "System TTS has no voice for ${wanted.toLanguageTag()}, using device default")
+            }
+            e?.language = Locale.getDefault()
+          }
           ready = true
         } else {
           // No usable engine — common on de-Googled ROMs (GrapheneOS) with no TTS engine installed.

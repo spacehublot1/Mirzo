@@ -59,3 +59,4 @@ Changes on top of upstream `loke-60000/rin` (commit of 2026-06-27):
 - Removed unused permissions left over from the Google template: `GET_ACCOUNTS`, `READ_GSERVICES`, `c2dm.RECEIVE`.
 - CI builds a non-debuggable **release** APK (`assembleRelease`) and prints its SHA-256. Optional secrets `RIN_KEYSTORE_BASE64`, `RIN_KEYSTORE_PASSWORD`, `RIN_KEY_ALIAS`, `RIN_KEY_PASSWORD` give it a stable signing key.
 - The HuggingFace access token is no longer partially written to logcat.
+- Prompt-injection guard: if a turn read web-search results or MCP tool output, phone actions (open app, email, contact, calendar...) requested in that turn are blocked, not run.

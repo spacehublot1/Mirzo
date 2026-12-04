@@ -77,6 +77,12 @@ constructor(
 
   private val prefs = ChatPrefs(context)
   private val pendingActions = mutableListOf<Action>()
+  /**
+   * True once this turn has read outside content (web search results or an MCP tool's output).
+   * Such content can carry hidden instructions ("prompt injection"), so phone actions requested in
+   * the same turn are blocked instead of run.
+   */
+  @Volatile private var untrustedContentThisTurn = false
   private val webSearch = WebSearchEngine(prefs)
   private val pendingWebSources = mutableListOf<SearchResult>()
   private val tools =
@@ -86,6 +92,7 @@ constructor(
         WebSearchTools(
           webSearch = webSearch,
           onResults = {
+            untrustedContentThisTurn = true
             pendingWebSources.clear()
             pendingWebSources.addAll(it)
           },
@@ -93,7 +100,15 @@ constructor(
       ),
       // MCP + skills tool-calling. The injected gate surfaces a confirmation dialog (UiPermissionGate)
       // and blocks the tool-calling thread until the user answers.
-      tool(McpToolSet(mcpManager = mcpManager, permissionGate = permissionGate)),
+      tool(
+        McpToolSet(
+          mcpManager = mcpManager,
+          permissionGate =
+            PermissionGate { name, arg ->
+              permissionGate.confirmMcpToolCall(name, arg).also { if (it) untrustedContentThisTurn = true }
+            },
+        )
+      ),
       tool(SkillToolSet(skillManager = skillManager)),
     )
 
@@ -352,17 +367,26 @@ constructor(
     }
   }
 
-  fun clearPendingActions() = pendingActions.clear()
+  fun clearPendingActions() {
+    pendingActions.clear()
+    untrustedContentThisTurn = false
+  }
 
   /** Runs and clears any device actions the model requested during the last turn. */
   fun runPendingActions(): List<String> {
     val labels = mutableListOf<String>()
+    val blocked = untrustedContentThisTurn
     for (action in pendingActions) {
-      val error = MobileActionExecutor.perform(action = action, context = context)
       val name = action.functionCallDetails.functionName
+      if (blocked) {
+        labels.add("Blocked: $name (web/tool content was read in this turn; ask again without search)")
+        continue
+      }
+      val error = MobileActionExecutor.perform(action = action, context = context)
       labels.add(if (error.isEmpty()) "Done: $name" else "Failed: $name ($error)")
     }
     pendingActions.clear()
+    untrustedContentThisTurn = false
     return labels
   }
 }

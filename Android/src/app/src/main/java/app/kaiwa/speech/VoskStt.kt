@@ -18,8 +18,10 @@ import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 
 private const val TAG = "AGVoskStt"
-private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
-private const val MODEL_NAME = "vosk-model-small-en-us-0.15"
+private const val MODEL_BASE_URL = "https://alphacephei.com/vosk/models/"
+private const val MODEL_EN = "vosk-model-small-en-us-0.15"
+/** Official Vosk Uzbek model (Apache-2.0, ~49 MB). */
+private const val MODEL_UZ = "vosk-model-small-uz-0.22"
 private const val SAMPLE_RATE = 16000.0f
 
 /**
@@ -31,13 +33,19 @@ private const val SAMPLE_RATE = 16000.0f
 @Singleton
 class VoskStt @Inject constructor(@ApplicationContext private val context: Context) {
   private val modelRoot = File(context.filesDir, "vosk")
-  private val modelDir = File(modelRoot, MODEL_NAME)
+  /** Model for the current app language: Uzbek when Uzbek is selected, otherwise English. */
+  private val modelName: String
+    get() = if (speechLocale(context).language == "uz") MODEL_UZ else MODEL_EN
+  private val modelDir: File
+    get() = File(modelRoot, modelName)
   private var model: Model? = null
+  @Volatile private var loadedName: String? = null
   private var service: SpeechService? = null
   @Volatile private var ready = false
   @Volatile private var loading = false
 
-  fun isReady(): Boolean = ready
+  /** Ready only if the loaded model matches the current language (else callers use system STT). */
+  fun isReady(): Boolean = ready && loadedName == modelName
 
   fun isDownloaded(): Boolean = File(modelDir, "conf").exists()
 
@@ -52,22 +60,27 @@ class VoskStt @Inject constructor(@ApplicationContext private val context: Conte
     service = null
     model = null
     ready = false
+    loadedName = null
     modelRoot.deleteRecursively()
   }
 
   /** Downloads (if needed) and loads the model. Blocking — call from a background dispatcher. */
   @Synchronized
   fun prepare() {
-    if (ready || loading) return
+    val name = modelName
+    if ((ready && loadedName == name) || loading) return
     loading = true
     try {
-      if (!isDownloaded()) {
-        Log.i(TAG, "Downloading Vosk model…")
-        downloadAndUnzip()
+      if (!File(File(modelRoot, name), "conf").exists()) {
+        Log.i(TAG, "Downloading Vosk model $name…")
+        downloadAndUnzip(name)
       }
-      model = Model(modelDir.absolutePath)
+      runCatching { service?.cancel() }
+      service = null
+      model = Model(File(modelRoot, name).absolutePath)
+      loadedName = name
       ready = true
-      Log.i(TAG, "Vosk ready")
+      Log.i(TAG, "Vosk ready ($name)")
     } catch (t: Throwable) {
       Log.e(TAG, "Failed to prepare Vosk", t)
       ready = false
@@ -143,10 +156,10 @@ class VoskStt @Inject constructor(@ApplicationContext private val context: Conte
   private fun field(json: String?, key: String): String =
     if (json.isNullOrBlank()) "" else runCatching { JSONObject(json).optString(key) }.getOrDefault("")
 
-  private fun downloadAndUnzip() {
+  private fun downloadAndUnzip(name: String) {
     modelRoot.mkdirs()
     val zip = File(modelRoot, "model.zip")
-    URL(MODEL_URL).openStream().use { input -> zip.outputStream().use { input.copyTo(it, 1 shl 16) } }
+    URL("$MODEL_BASE_URL$name.zip").openStream().use { input -> zip.outputStream().use { input.copyTo(it, 1 shl 16) } }
     val rootPath = modelRoot.canonicalPath + File.separator
     ZipInputStream(zip.inputStream().buffered()).use { zis ->
       var entry = zis.nextEntry
