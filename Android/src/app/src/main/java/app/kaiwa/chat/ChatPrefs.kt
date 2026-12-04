@@ -4,6 +4,10 @@
 package app.kaiwa.chat
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import app.kaiwa.i18n.appLanguageEnglishName
 import com.google.gson.Gson
 import com.google.gson.JsonParser
@@ -12,6 +16,8 @@ import com.google.gson.reflect.TypeToken
 /** Lightweight user preferences for the Gemma chat experience. */
 class ChatPrefs(context: Context) {
   private val prefs = context.getSharedPreferences("ok_gemma_chat", Context.MODE_PRIVATE)
+  /** API keys / provider credentials live here, encrypted with an Android Keystore key. */
+  private val secure: SharedPreferences = securePrefs(context.applicationContext, prefs)
   private val gson = Gson()
 
   var username: String
@@ -85,7 +91,7 @@ class ChatPrefs(context: Context) {
   // ---- API models ----
 
   fun apiModels(): List<ApiModelConfig> {
-    val json = prefs.getString(KEY_API_MODELS, null) ?: return emptyList()
+    val json = secure.getString(KEY_API_MODELS, null) ?: return emptyList()
     return try {
       gson.fromJson(json, object : TypeToken<List<ApiModelConfig>>() {}.type)
     } catch (e: Exception) {
@@ -97,18 +103,18 @@ class ChatPrefs(context: Context) {
     val list = apiModels().toMutableList()
     val idx = list.indexOfFirst { it.id == config.id }
     if (idx >= 0) list[idx] = config else list.add(config)
-    prefs.edit().putString(KEY_API_MODELS, gson.toJson(list)).apply()
+    secure.edit().putString(KEY_API_MODELS, gson.toJson(list)).apply()
   }
 
   fun deleteApiModel(id: String) {
     val list = apiModels().filter { it.id != id }
-    prefs.edit().putString(KEY_API_MODELS, gson.toJson(list)).apply()
+    secure.edit().putString(KEY_API_MODELS, gson.toJson(list)).apply()
   }
 
   // ---- API credentials (provider account: base URL + key, reused by many models) ----
 
   fun apiCredentials(): List<ApiCredential> {
-    val json = prefs.getString(KEY_API_CREDENTIALS, null) ?: return emptyList()
+    val json = secure.getString(KEY_API_CREDENTIALS, null) ?: return emptyList()
     return try {
       // Gson skips the data-class constructor, so a missing autoEnableModels would land on the JVM
       // default (false). Read it off the raw JSON instead so creds saved before the field existed
@@ -127,12 +133,12 @@ class ChatPrefs(context: Context) {
     val list = apiCredentials().toMutableList()
     val idx = list.indexOfFirst { it.id == cred.id }
     if (idx >= 0) list[idx] = cred else list.add(cred)
-    prefs.edit().putString(KEY_API_CREDENTIALS, gson.toJson(list)).apply()
+    secure.edit().putString(KEY_API_CREDENTIALS, gson.toJson(list)).apply()
   }
 
   fun deleteApiCredential(id: String) {
     val list = apiCredentials().filter { it.id != id }
-    prefs.edit().putString(KEY_API_CREDENTIALS, gson.toJson(list)).apply()
+    secure.edit().putString(KEY_API_CREDENTIALS, gson.toJson(list)).apply()
   }
 
   /** API key of the first saved Ollama provider, so web search can reuse it (no re-typing it). */
@@ -198,8 +204,8 @@ class ChatPrefs(context: Context) {
     set(value) = prefs.edit().putString(KEY_SEARXNG_URL, value).apply()
 
   var ollamaSearchKey: String
-    get() = prefs.getString(KEY_OLLAMA_SEARCH_KEY, "") ?: ""
-    set(value) = prefs.edit().putString(KEY_OLLAMA_SEARCH_KEY, value).apply()
+    get() = secure.getString(KEY_OLLAMA_SEARCH_KEY, "") ?: ""
+    set(value) = secure.edit().putString(KEY_OLLAMA_SEARCH_KEY, value).apply()
 
   // ---- RAG ----
 
@@ -249,6 +255,59 @@ class ChatPrefs(context: Context) {
     set(value) = prefs.edit().putString(KEY_TITLE_MODEL, value).apply()
 
   companion object {
+    private const val SECURE_FILE = "ok_gemma_secure"
+    private val SECRET_KEYS = listOf("api_models", "api_credentials", "ollama_search_key")
+
+    @Volatile private var secureInstance: SharedPreferences? = null
+
+    /**
+     * Returns the encrypted store (one per process). On first use, secrets saved in plain text by
+     * older versions are moved into it and erased from the plain file.
+     */
+    @Suppress("DEPRECATION")
+    private fun securePrefs(context: Context, plain: SharedPreferences): SharedPreferences {
+      secureInstance?.let { return it }
+      return synchronized(this) {
+        secureInstance?.let { return it }
+        val created = try {
+          openEncrypted(context)
+        } catch (e: Exception) {
+          // Keyset unreadable (e.g. restored from another device) — start a fresh encrypted file.
+          Log.w("ChatPrefs", "Encrypted prefs unreadable, recreating: ${e.javaClass.simpleName}")
+          context.deleteSharedPreferences(SECURE_FILE)
+          openEncrypted(context)
+        }
+        val edit = created.edit()
+        val wipe = plain.edit()
+        var migrated = false
+        for (k in SECRET_KEYS) {
+          val v = plain.getString(k, null) ?: continue
+          if (!created.contains(k)) edit.putString(k, v)
+          wipe.remove(k)
+          migrated = true
+        }
+        if (migrated) {
+          edit.commit()
+          wipe.commit()
+        }
+        secureInstance = created
+        created
+      }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun openEncrypted(context: Context): SharedPreferences {
+      val masterKey =
+        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+      return EncryptedSharedPreferences.create(
+        context,
+        SECURE_FILE,
+        masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+      )
+    }
+
     private const val KEY_USERNAME = "username"
     private const val KEY_GHOST_MODE = "ghost_mode"
     private const val KEY_DEFAULT_MODEL = "default_model"

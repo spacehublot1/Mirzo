@@ -3,13 +3,13 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches: ["rin-secure"]
     tags: ["v*"]
     paths:
       - "Android/**"
       - ".github/workflows/build_android.yaml"
   pull_request:
-    branches: ["main"]
+    branches: ["rin-secure"]
     paths:
       - "Android/**"
 
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build release APK
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,22 +41,43 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "platform-tools"
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Restore release keystore (optional secret)
+        env:
+          KEYSTORE_B64: ${{ secrets.RIN_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rin-release.jks"
+            echo "RIN_KEYSTORE_FILE=$RUNNER_TEMP/rin-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "No RIN_KEYSTORE_BASE64 secret: release APK will be signed with a throwaway key."
+          fi
 
-      - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/RIN.apk
+      - name: Build release APK (non-debuggable)
+        env:
+          RIN_KEYSTORE_PASSWORD: ${{ secrets.RIN_KEYSTORE_PASSWORD }}
+          RIN_KEY_ALIAS: ${{ secrets.RIN_KEY_ALIAS }}
+          RIN_KEY_PASSWORD: ${{ secrets.RIN_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK and print its SHA-256
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/RIN.apk
+          sha256sum app/build/outputs/apk/release/RIN.apk | tee app/build/outputs/apk/release/RIN.apk.sha256
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: RIN-APK
-          path: Android/src/app/build/outputs/apk/debug/RIN.apk
+          path: |
+            Android/src/app/build/outputs/apk/release/RIN.apk
+            Android/src/app/build/outputs/apk/release/RIN.apk.sha256
           if-no-files-found: error
 
       - name: Attach APK to release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: Android/src/app/build/outputs/apk/debug/RIN.apk
+          files: |
+            Android/src/app/build/outputs/apk/release/RIN.apk
+            Android/src/app/build/outputs/apk/release/RIN.apk.sha256
           generate_release_notes: true

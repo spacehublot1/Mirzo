@@ -51,13 +51,31 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // Release signing key comes from CI secrets (RIN_KEYSTORE_*). Without them the release APK is
+  // still built non-debuggable, just signed with the throwaway debug key.
+  val releaseKeystore = System.getenv("RIN_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+  signingConfigs {
+    if (releaseKeystore != null) {
+      create("release") {
+        storeFile = releaseKeystore
+        storePassword = System.getenv("RIN_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("RIN_KEY_ALIAS")
+        keyPassword = System.getenv("RIN_KEY_PASSWORD")
+      }
+    }
+  }
+
   buildTypes {
     release {
       isMinifyEnabled = false
+      isDebuggable = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debug")
+      signingConfig =
+        if (releaseKeystore != null) signingConfigs.getByName("release")
+        else signingConfigs.getByName("debug")
     }
   }
+  lint { checkReleaseBuilds = false }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11

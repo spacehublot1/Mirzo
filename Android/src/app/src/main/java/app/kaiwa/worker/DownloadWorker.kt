@@ -170,7 +170,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     var runningBytes = downloadedBytes
     val connection = (URL(file.url).openConnection() as HttpURLConnection)
     if (accessToken != null) {
-      Log.d(TAG, "Using access token: ${accessToken.subSequence(0, 10)}...")
+      Log.d(TAG, "Using access token (redacted)")
       connection.setRequestProperty("Authorization", "Bearer $accessToken")
     }
 

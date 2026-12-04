@@ -47,3 +47,15 @@ LiteRT-LM and TensorFlow Lite for on-device inference, Gemma and other open mode
 ## License
 
 [MIT](LICENSE).
+
+---
+
+## rin-secure: hardened build (spacehublot1)
+
+Changes on top of upstream `loke-60000/rin` (commit of 2026-06-27):
+
+- API keys and provider credentials are stored in `EncryptedSharedPreferences` (Android Keystore, AES-256); keys saved by older versions are migrated and wiped from the plain file.
+- `allowBackup="false"` and backup / device-transfer rules exclude everything, so keys and chats never go to Google Drive backup.
+- Removed unused permissions left over from the Google template: `GET_ACCOUNTS`, `READ_GSERVICES`, `c2dm.RECEIVE`.
+- CI builds a non-debuggable **release** APK (`assembleRelease`) and prints its SHA-256. Optional secrets `RIN_KEYSTORE_BASE64`, `RIN_KEYSTORE_PASSWORD`, `RIN_KEY_ALIAS`, `RIN_KEY_PASSWORD` give it a stable signing key.
+- The HuggingFace access token is no longer partially written to logcat.
